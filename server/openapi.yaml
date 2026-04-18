@@ -1,0 +1,161 @@
+openapi: 3.0.3
+info:
+  title: Güvenlik Oyun Alanı API
+  version: 1.0.0
+  description: |
+    Eğitim lab API’si. Aynı rotalar `/login`, `/data`, `/fix-demo` ve geliştirme
+    proxy’si için `/api/*` altında da sunulur.
+
+servers:
+  - url: http://localhost:4000
+    description: Yerel API
+
+paths:
+  /api/login:
+    post:
+      summary: Giriş (güvensiz ve güvenli)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Başarılı
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: Geçersiz kimlik bilgisi (güvenli mod)
+        "403":
+          description: Lab kapalı
+
+  /api/data:
+    get:
+      summary: Kayıt getir (SQL enjeksiyonu demosu)
+      parameters:
+        - name: id
+          in: query
+          schema:
+            type: string
+        - name: mode
+          in: query
+          schema:
+            type: string
+            enum: [unsafe, safe]
+      responses:
+        "200":
+          description: Sorgu sonucu
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          description: Lab kapalı
+
+  /api/fix-demo:
+    post:
+      summary: Modül açıklaması ve karşılaştırma yükü
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FixDemoRequest"
+      responses:
+        "200":
+          description: Modüle özel içerik
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FixDemoResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          description: Lab kapalı (güvensiz mod)
+
+components:
+  responses:
+    BadRequest:
+      description: Doğrulama hatası
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+
+  schemas:
+    ErrorBody:
+      type: object
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          maxLength: 8192
+        password:
+          type: string
+          maxLength: 8192
+        mode:
+          type: string
+          enum: [unsafe, safe]
+          default: unsafe
+
+    LoginResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        mode:
+          type: string
+        token:
+          type: string
+        role:
+          type: string
+        warning:
+          type: string
+        error:
+          type: string
+        code:
+          type: string
+
+    FixDemoRequest:
+      type: object
+      required: [module]
+      properties:
+        module:
+          type: string
+          enum: [xss, sqli, auth]
+        mode:
+          type: string
+          enum: [unsafe, safe]
+          default: safe
+        payload:
+          type: string
+          maxLength: 8192
+
+    FixDemoResponse:
+      type: object
+      properties:
+        module:
+          type: string
+        mode:
+          type: string
+        summary:
+          type: string
+        snippet:
+          type: string
+        hint:
+          type: string
+        unsafeEchoHtml:
+          type: string
+        safeEchoText:
+          type: string
